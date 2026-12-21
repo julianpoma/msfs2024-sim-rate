@@ -7,7 +7,6 @@ const logic = require('../html_ui/efb_ui/efb_apps/SimRateApp/SimRateApp.js');
 
 test('LADDER is exactly 1x, 2x and 4x', () => {
   assert.deepStrictEqual(logic.LADDER, [1, 2, 4]);
-  assert.strictEqual(logic.DEFAULT_INDEX, 0);
 });
 
 test('presetIndex finds a preset, tolerating float noise', () => {

@@ -148,7 +148,7 @@ test('the registered app advertises the right name, icon and version', (t) => {
   assert.ok(!/\s/.test(app.internalName), 'internalName must not contain whitespace');
   assert.strictEqual(app.name, 'Sim Rate');
   assert.match(app.icon, /^coui:\/\/html_ui\/efb_ui\/efb_apps\/SimRateApp\/Assets\/Icons\/SimRate\.svg$/);
-  assert.strictEqual(app.getVersion(), '1.1.0');
+  assert.strictEqual(app.getVersion(), '1.2.0');
   assert.strictEqual(app.BootMode, 0);
   assert.strictEqual(app.SuspendMode, 0);
   assert.strictEqual(app.compatibleAircraftModels, undefined);
@@ -176,10 +176,10 @@ test('_install refuses to run twice', async (t) => {
   await assert.rejects(() => app._install({ bus: {}, options: {} }));
 });
 
-test('the view renders a readout, three presets and a reset', (t) => {
+test('the view renders a readout and three named presets', (t) => {
   const fake = installFakeGlobals();
   t.after(clearFakeGlobals);
-  const logic = loadApp();
+  loadApp();
   const app = new fake.registered[0]();
   const appNode = app.render();
 
@@ -201,14 +201,15 @@ test('the view renders a readout, three presets and a reset', (t) => {
 
   assert.strictEqual(classOf(tree), 'sim-rate-app');
   assert.strictEqual(nodes.filter((n) => classOf(n) === 'sim-rate-preset').length, 3);
-  assert.strictEqual(nodes.filter((n) => classOf(n) === 'sim-rate-reset').length, 1);
   assert.strictEqual(nodes.filter((n) => classOf(n) === 'sim-rate-value').length, 1);
   assert.strictEqual(nodes.filter((n) => classOf(n) === 'sim-rate-status').length, 1);
 
   const presetLabels = nodes
     .filter((n) => classOf(n) === 'sim-rate-preset')
-    .map((n) => n.children[0]);
-  assert.deepStrictEqual(presetLabels, logic.LADDER.map(logic.formatRate));
+    .map((n) => n.children.map((child) => child.children[0]));
+  assert.deepStrictEqual(presetLabels, [
+    ['1×', 'Real time'], ['2×', 'Double'], ['4×', 'Quadruple']
+  ]);
 });
 
 /** Builds a view with its refs populated, the way the sim would before use. */
@@ -259,6 +260,12 @@ test('the update loop writes the readout and active preset, and dedupes NaN', (t
     assert.strictEqual(ref.getOrDefault().classList.contains('active'), false);
   });
 
+  const root = view.rootRef.getOrDefault();
+  assert.strictEqual(root.classList.contains('off-normal'), true);
+  rate = 1;
+  view.onUpdate(28);
+  assert.strictEqual(root.classList.contains('off-normal'), false);
+
   rate = NaN;
   view.onUpdate(32);
   const readout = view.readoutRef.getOrDefault();
@@ -277,13 +284,10 @@ test('destroy() unhooks its listeners and tolerates never having rendered', (t) 
   view.onAfterRender();
 
   const button = view.buttonRefs[0].getOrDefault();
-  const reset = view.resetRef.getOrDefault();
   assert.strictEqual(button.listeners.length, 1);
-  assert.strictEqual(reset.listeners.length, 1);
 
   view.destroy();
   assert.strictEqual(button.listeners.length, 0);
-  assert.strictEqual(reset.listeners.length, 0);
 
   const App = fake.registered[0];
   const bareView = new (new App().render().type)({});

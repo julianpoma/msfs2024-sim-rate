@@ -12,7 +12,7 @@
 
   // The selectable rates. The sim itself has more rungs above and below these.
   const LADDER = [1, 2, 4];
-  const DEFAULT_INDEX = 0; // 1x
+  const PRESET_NAMES = ['Real time', 'Double', 'Quadruple'];
   const WAIT_BUDGET_MS = 250;
   const MAX_STALLS = 2;
   // The longest walk to a preset is 128x -> 1x, seven rungs, and the sim can
@@ -192,7 +192,6 @@
 
   const SimRateLogic = {
     LADDER: LADDER,
-    DEFAULT_INDEX: DEFAULT_INDEX,
     WAIT_BUDGET_MS: WAIT_BUDGET_MS,
     MAX_STALLS: MAX_STALLS,
     presetIndex: presetIndex,
@@ -233,7 +232,7 @@
       super(props);
       this.readoutRef = FSComponent.createRef();
       this.statusRef = FSComponent.createRef();
-      this.resetRef = FSComponent.createRef();
+      this.rootRef = FSComponent.createRef();
       this.buttonRefs = LADDER.map(function () { return FSComponent.createRef(); });
       this.listeners = [];
       this.lastTime = null;
@@ -253,21 +252,23 @@
 
     render() {
       const self = this;
-      return FSComponent.buildComponent('div', { class: 'sim-rate-app' },
+      return FSComponent.buildComponent('div', { class: 'sim-rate-app', ref: this.rootRef },
         FSComponent.buildComponent('div', { class: 'sim-rate-readout' },
+          FSComponent.buildComponent('div', { class: 'sim-rate-caption' }, 'Current sim rate'),
           FSComponent.buildComponent('div', { class: 'sim-rate-value', ref: this.readoutRef }, '\u2014'),
-          FSComponent.buildComponent('div', { class: 'sim-rate-caption' }, 'current sim rate')
+          FSComponent.buildComponent('div', { class: 'sim-rate-status', ref: this.statusRef }, '')
         ),
-        FSComponent.buildComponent('div', { class: 'sim-rate-status', ref: this.statusRef }, ''),
         FSComponent.buildComponent('div', { class: 'sim-rate-grid' },
           LADDER.map(function (rate, index) {
             return FSComponent.buildComponent('div', {
               class: 'sim-rate-preset',
               ref: self.buttonRefs[index]
-            }, formatRate(rate));
+            },
+              FSComponent.buildComponent('div', { class: 'sim-rate-preset-rate' }, formatRate(rate)),
+              FSComponent.buildComponent('div', { class: 'sim-rate-preset-name' }, PRESET_NAMES[index])
+            );
           })
-        ),
-        FSComponent.buildComponent('div', { class: 'sim-rate-reset', ref: this.resetRef }, 'Reset to 1\u00d7')
+        )
       );
     }
 
@@ -275,9 +276,6 @@
       const self = this;
       this.buttonRefs.forEach(function (ref, index) {
         self.listen(ref.getOrDefault(), function () { self.controller.request(index); });
-      });
-      this.listen(this.resetRef.getOrDefault(), function () {
-        self.controller.request(DEFAULT_INDEX);
       });
     }
 
@@ -308,6 +306,10 @@
         if (readout) {
           readout.textContent = formatRate(snapshot.rate);
         }
+        const root = this.rootRef.getOrDefault();
+        if (root) {
+          root.classList.toggle('off-normal', isUsableRate(snapshot.rate) && !isAtRate(snapshot.rate, 1));
+        }
       }
       if (snapshot.index !== this.shownIndex) {
         this.shownIndex = snapshot.index;
@@ -323,6 +325,7 @@
         const status = this.statusRef.getOrDefault();
         if (status) {
           status.textContent = STATUS_TEXT[snapshot.status] || '';
+          status.classList.toggle('refused', snapshot.status === 'refused');
         }
       }
     }
@@ -385,7 +388,7 @@
     get notificationManager() { return this._notificationManager; }
     get onboardingManager() { return this._onboardingManager; }
 
-    getVersion() { return '1.1.0'; }
+    getVersion() { return '1.2.0'; }
     getIsSearchable() { return true; }
     getIsFavoritable() { return true; }
 
