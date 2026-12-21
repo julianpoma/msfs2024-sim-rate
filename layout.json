@@ -3,17 +3,17 @@
     {
       "path": "html_ui/efb_ui/efb_apps/SimRateApp/Assets/Icons/SimRate.svg",
       "size": 397,
-      "date": 134346923152930000
+      "date": 134423596945930000
     },
     {
       "path": "html_ui/efb_ui/efb_apps/SimRateApp/SimRateApp.css",
       "size": 2117,
-      "date": 134346892893410000
+      "date": 134423597418830000
     },
     {
       "path": "html_ui/efb_ui/efb_apps/SimRateApp/SimRateApp.js",
-      "size": 15409,
-      "date": 134346921432010000
+      "size": 14918,
+      "date": 134423597548010000
     }
   ]
 }

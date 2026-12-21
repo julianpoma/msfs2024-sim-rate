@@ -1,12 +1,9 @@
 # Sim Rate Panel
 
-An EFB app for Microsoft Flight Simulator 2024. Pick a simulation rate from
-0.25× to 32×, and see the rate the sim is actually running at.
-
-![The Sim Rate panel open in the EFB during cruise, showing 2x selected](screenshots/sim-rate-panel-cockpit.png)
+An EFB app for Microsoft Flight Simulator 2024. Pick a simulation rate of
+1×, 2× or 4×, and see the rate the sim is actually running at.
 
 <p>
-  <img src="screenshots/sim-rate-panel-open.png" alt="The Sim Rate panel showing a 1x readout and the eight presets" width="330">
   <img src="screenshots/sim-rate-panel.png" alt="Sim Rate in the MSFS 2024 EFB app list" width="330">
 </p>
 
@@ -19,12 +16,13 @@ An EFB app for Microsoft Flight Simulator 2024. Pick a simulation rate from
    contains it. The folder's name doesn't matter.
 3. Restart the sim. **Sim Rate** appears in the EFB app list.
 
-Tested on Steam under Linux/Proton.
+The original panel was tested on Steam under Linux/Proton.
 
 ## Notes
 
 The readout follows the sim, not your last tap — change the rate with a keybind
-and the panel keeps up. The sim refuses rate changes while paused and caps the
+and the panel keeps up, even at rates it doesn't offer (no preset lights up
+then). The sim refuses rate changes while paused and caps the
 rate in multiplayer; when that happens the panel says so rather than appearing
 to do nothing.
 

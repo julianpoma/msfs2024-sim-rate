@@ -148,7 +148,7 @@ test('the registered app advertises the right name, icon and version', (t) => {
   assert.ok(!/\s/.test(app.internalName), 'internalName must not contain whitespace');
   assert.strictEqual(app.name, 'Sim Rate');
   assert.match(app.icon, /^coui:\/\/html_ui\/efb_ui\/efb_apps\/SimRateApp\/Assets\/Icons\/SimRate\.svg$/);
-  assert.strictEqual(app.getVersion(), '1.0.0');
+  assert.strictEqual(app.getVersion(), '1.1.0');
   assert.strictEqual(app.BootMode, 0);
   assert.strictEqual(app.SuspendMode, 0);
   assert.strictEqual(app.compatibleAircraftModels, undefined);
@@ -176,7 +176,7 @@ test('_install refuses to run twice', async (t) => {
   await assert.rejects(() => app._install({ bus: {}, options: {} }));
 });
 
-test('the view renders a readout, eight presets and a reset', (t) => {
+test('the view renders a readout, three presets and a reset', (t) => {
   const fake = installFakeGlobals();
   t.after(clearFakeGlobals);
   const logic = loadApp();
@@ -200,7 +200,7 @@ test('the view renders a readout, eight presets and a reset', (t) => {
   const classOf = (node) => (node.props && node.props.class) || '';
 
   assert.strictEqual(classOf(tree), 'sim-rate-app');
-  assert.strictEqual(nodes.filter((n) => classOf(n) === 'sim-rate-preset').length, 8);
+  assert.strictEqual(nodes.filter((n) => classOf(n) === 'sim-rate-preset').length, 3);
   assert.strictEqual(nodes.filter((n) => classOf(n) === 'sim-rate-reset').length, 1);
   assert.strictEqual(nodes.filter((n) => classOf(n) === 'sim-rate-value').length, 1);
   assert.strictEqual(nodes.filter((n) => classOf(n) === 'sim-rate-status').length, 1);
@@ -227,12 +227,12 @@ test('clicking a preset aims the controller, observable on the next tick', (t) =
   const view = buildView(fake);
   view.onAfterRender();
 
-  const button = view.buttonRefs[5].getOrDefault(); // 8x
+  const button = view.buttonRefs[2].getOrDefault(); // 4x
   const click = button.listeners.find((entry) => entry.event === 'click');
-  assert.ok(click, 'no click listener was registered on preset index 5');
+  assert.ok(click, 'no click listener was registered on preset index 2');
   click.handler();
 
-  // The default fake SimVar reports 1x, below the 8x the click aimed at, so
+  // The default fake SimVar reports 1x, below the 4x the click aimed at, so
   // the very next tick should step up.
   view.onUpdate(16);
   assert.deepStrictEqual(fake.simVarCalls, ['K:SIM_RATE_INCR']);
@@ -249,7 +249,14 @@ test('the update loop writes the readout and active preset, and dedupes NaN', (t
   view.onUpdate(16);
   assert.strictEqual(view.readoutRef.getOrDefault().textContent, '4×');
   view.buttonRefs.forEach((ref, index) => {
-    assert.strictEqual(ref.getOrDefault().classList.contains('active'), index === 4);
+    assert.strictEqual(ref.getOrDefault().classList.contains('active'), index === 2);
+  });
+
+  rate = 8; // not a preset: shown in the readout, but nothing lights up
+  view.onUpdate(24);
+  assert.strictEqual(view.readoutRef.getOrDefault().textContent, '8×');
+  view.buttonRefs.forEach((ref) => {
+    assert.strictEqual(ref.getOrDefault().classList.contains('active'), false);
   });
 
   rate = NaN;

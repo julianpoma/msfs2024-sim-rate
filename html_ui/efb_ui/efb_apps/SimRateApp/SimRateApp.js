@@ -10,40 +10,41 @@
 
   // ------------------------------------------------------------------ ladder
 
-  const LADDER = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
-  const DEFAULT_INDEX = 2; // 1x
+  // The selectable rates. The sim itself has more rungs above and below these.
+  const LADDER = [1, 2, 4];
+  const DEFAULT_INDEX = 0; // 1x
   const WAIT_BUDGET_MS = 250;
   const MAX_STALLS = 2;
-  // The longest legitimate walk is 0.25x <-> 128x, nine rungs, and the sim can
-  // report rates outside our ladder. Twelve leaves margin for that without ever
+  // The longest walk to a preset is 128x -> 1x, seven rungs, and the sim can
+  // report rates between its own rungs. Twelve leaves margin for that without ever
   // letting a request fire forever.
   const MAX_STEPS = 12;
 
+  /** Whether a reported value is a rate at all. */
+  function isUsableRate(rate) {
+    return typeof rate === 'number' && isFinite(rate) && rate > 0;
+  }
+
+  /** Whether the sim is running at a rate, allowing for float noise. */
+  function isAtRate(rate, target) {
+    return Math.abs(rate - target) <= 1e-6 * target;
+  }
+
   /**
-   * Snaps a reported sim rate to the nearest ladder index.
-   * Distance is measured on a log scale: the ladder doubles, so 3 belongs to
-   * 4x, not to 2x, even though subtraction says otherwise.
-   * @returns {number} ladder index, or -1 when there is no usable rate
+   * Finds the preset the sim is actually running at. Never snaps: the sim can
+   * be at a rate we do not offer (0.5x or 8x, via a keybind), and lighting up
+   * the nearest preset then would be a lie.
+   * @returns {number} ladder index, or -1 when the rate is not a preset
    */
-  function nearestIndex(rate) {
-    if (typeof rate !== 'number' || !isFinite(rate) || rate <= 0) {
-      return -1;
-    }
-    let best = 0;
-    let bestDistance = Infinity;
-    for (let i = 0; i < LADDER.length; i++) {
-      const distance = Math.abs(Math.log(rate) - Math.log(LADDER[i]));
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = i;
-      }
-    }
-    return best;
+  function presetIndex(rate) {
+    return isUsableRate(rate)
+      ? LADDER.findIndex(function (preset) { return isAtRate(rate, preset); })
+      : -1;
   }
 
   /** Formats a rate for display, e.g. 0.25x, 1x, 16x, or an em dash. */
   function formatRate(rate) {
-    if (typeof rate !== 'number' || !isFinite(rate) || rate <= 0) {
+    if (!isUsableRate(rate)) {
       return '\u2014';
     }
     return String(Math.round(rate * 100) / 100) + '\u00d7';
@@ -98,14 +99,9 @@
       return { state: state, action: null, status: state.status };
     }
 
-    const index = nearestIndex(currentRate);
     const target = LADDER[state.targetIndex];
 
-    // Settle on the rate itself, not the snapped index: nearestIndex snaps, so
-    // an index match can be true for a rate that is not actually the target
-    // (64x snaps to the same index as 32x; 3x already snaps to 4x). Settling on
-    // the index would make the preset a silent no-op in those cases.
-    if (index === -1 || Math.abs(currentRate - target) <= 1e-6 * target) {
+    if (!isUsableRate(currentRate) || isAtRate(currentRate, target)) {
       return { state: resetState('idle'), action: null, status: 'idle' };
     }
 
@@ -151,9 +147,6 @@
         steps: state.steps + 1,
         status: 'adjusting'
       },
-      // Direction also comes from the rate, not the snapped index, for the
-      // same reason the settle check above does: at 3x heading for 4x,
-      // nearestIndex(3) is already 4, so comparing indices says "go down".
       action: currentRate < target ? 'INCR' : 'DECR',
       status: 'adjusting'
     };
@@ -192,7 +185,7 @@
         } else if (result.action === 'DECR') {
           deps.fireEvent('K:SIM_RATE_DECR');
         }
-        return { rate: rate, index: nearestIndex(rate), status: result.status };
+        return { rate: rate, index: presetIndex(rate), status: result.status };
       }
     };
   }
@@ -202,7 +195,7 @@
     DEFAULT_INDEX: DEFAULT_INDEX,
     WAIT_BUDGET_MS: WAIT_BUDGET_MS,
     MAX_STALLS: MAX_STALLS,
-    nearestIndex: nearestIndex,
+    presetIndex: presetIndex,
     formatRate: formatRate,
     createState: createState,
     requestRate: requestRate,
@@ -392,7 +385,7 @@
     get notificationManager() { return this._notificationManager; }
     get onboardingManager() { return this._onboardingManager; }
 
-    getVersion() { return '1.0.0'; }
+    getVersion() { return '1.1.0'; }
     getIsSearchable() { return true; }
     getIsFavoritable() { return true; }
 
