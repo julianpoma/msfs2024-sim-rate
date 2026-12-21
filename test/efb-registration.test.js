@@ -148,7 +148,7 @@ test('the registered app advertises the right name, icon and version', (t) => {
   assert.ok(!/\s/.test(app.internalName), 'internalName must not contain whitespace');
   assert.strictEqual(app.name, 'Sim Rate');
   assert.match(app.icon, /^coui:\/\/html_ui\/efb_ui\/efb_apps\/SimRateApp\/Assets\/Icons\/SimRate\.svg$/);
-  assert.strictEqual(app.getVersion(), '1.2.0');
+  assert.strictEqual(app.getVersion(), '1.2.1');
   assert.strictEqual(app.BootMode, 0);
   assert.strictEqual(app.SuspendMode, 0);
   assert.strictEqual(app.compatibleAircraftModels, undefined);

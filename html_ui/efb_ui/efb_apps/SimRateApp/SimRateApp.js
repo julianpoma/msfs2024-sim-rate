@@ -388,7 +388,7 @@
     get notificationManager() { return this._notificationManager; }
     get onboardingManager() { return this._onboardingManager; }
 
-    getVersion() { return '1.2.0'; }
+    getVersion() { return '1.2.1'; }
     getIsSearchable() { return true; }
     getIsFavoritable() { return true; }
 
