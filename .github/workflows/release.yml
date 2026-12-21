@@ -1,0 +1,60 @@
+name: Release
+
+# Push a version tag (1.2.3 or v1.2.3), or press "Run workflow" to tag and
+# release whatever version manifest.json says.
+on:
+  push:
+    tags: ['[0-9]*.[0-9]*.[0-9]*', 'v[0-9]*.[0-9]*.[0-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version
+        run: |
+          version=$(jq -r .package_version manifest.json)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag=$GITHUB_REF_NAME
+            if [ "${tag#v}" != "$version" ]; then
+              echo "::error::Tag $tag does not match manifest.json version $version"
+              exit 1
+            fi
+          else
+            tag=$version
+            if [ -n "$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/v$tag")" ]; then
+              echo "::error::$tag is already tagged; raise package_version in manifest.json first"
+              exit 1
+            fi
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "ZIP=sim-rate-panel-$version.zip" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: node --test
+
+      - name: Build the zip
+        run: |
+          node tools/build-layout.mjs
+          mkdir -p dist/sim-rate-panel
+          cp -rp html_ui layout.json manifest.json LICENSE dist/sim-rate-panel/
+          (cd dist && zip -r "$ZIP" sim-rate-panel)
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A release made by hand on GitHub also pushes a tag: add the zip to it.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "dist/$ZIP" --clobber
+          else
+            gh release create "$TAG" "dist/$ZIP" --target "$GITHUB_SHA" \
+              --title "Sim Rate Panel ${TAG#v}" --generate-notes
+          fi

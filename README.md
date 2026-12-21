@@ -39,6 +39,10 @@ node --test                   # 36 tests
 node tools/build-layout.mjs   # regenerate layout.json after editing a shipped file
 ```
 
+To release, raise the version in `manifest.json` and `getVersion()`, push to
+`main`, then run the **Release** workflow from the Actions tab (or push a
+matching version tag). It tests, builds the zip and publishes it.
+
 Two conventions to keep if you edit it: the shipped files are pure ASCII with
 non-ASCII written as `\uXXXX` escapes, and `layout.json` keeps each file's real
 case — lowercasing it breaks the package under Wine.
